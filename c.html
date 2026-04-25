@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gemini AI Chat</title>
+    <style>
+        body { font-family: sans-serif; background-color: #f0f2f5; display: flex; justify-content: center; align-items: center; height: 100vh; margin: 0; }
+        .chat-container { width: 400px; height: 600px; background: white; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: flex; flex-direction: column; }
+        .header { background: #1a73e8; color: white; padding: 15px; text-align: center; border-top-left-radius: 8px; border-top-right-radius: 8px; }
+        #chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; }
+        .message { padding: 10px; border-radius: 10px; max-width: 80%; font-size: 14px; }
+        .user-msg { background: #dcf8c6; align-self: flex-end; }
+        .ai-msg { background: #ebebeb; align-self: flex-start; }
+        .input-area { padding: 10px; display: flex; border-top: 1px solid #ddd; }
+        input { flex: 1; padding: 8px; border: 1px solid #ccc; border-radius: 4px; }
+        button { margin-left: 5px; background: #1a73e8; color: white; border: none; padding: 8px 15px; border-radius: 4px; cursor: pointer; }
+    </style>
+</head>
+<body>
+
+<div class="chat-container">
+    <div class="header">Gemini 1.5 Flash</div>
+    <div id="chat-box"></div>
+    <div class="input-area">
+        <input type="text" id="user-input" placeholder="Type here...">
+        <button id="send-btn">Send</button>
+    </div>
+</div>
+
+<script>
+    // 1. MAKE SURE THIS KEY IS VALID
+    const API_KEY = 'AIzaSyD3HLd0OLED4UpIPxSpAiJG_wuWYQlsHJU'; 
+    
+    // Updated URL to the standard v1 GA release
+    // Change gemini-1.5-flash to gemini-2.5-flash (or gemini-3-flash-preview)
+const API_URL = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${API_KEY}`;
+
+    const chatBox = document.getElementById('chat-box');
+    const userInput = document.getElementById('user-input');
+    const sendBtn = document.getElementById('send-btn');
+
+    function appendMessage(text, type) {
+        const msg = document.createElement('div');
+        msg.className = `message ${type}`;
+        msg.innerText = text;
+        chatBox.appendChild(msg);
+        chatBox.scrollTop = chatBox.scrollHeight;
+        return msg;
+    }
+
+    async function sendMessage() {
+        const text = userInput.value.trim();
+        if (!text) return;
+
+        appendMessage(text, 'user-msg');
+        userInput.value = '';
+
+        const loading = appendMessage("Thinking...", 'ai-msg');
+
+        try {
+            const response = await fetch(API_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    contents: [{ parts: [{ text: text }] }]
+                })
+            });
+
+            const data = await response.json();
+
+            if (data.error) {
+                loading.innerText = "Error: " + data.error.message;
+                return;
+            }
+
+            if (data.candidates && data.candidates[0].content) {
+                loading.innerText = data.candidates[0].content.parts[0].text;
+            } else {
+                loading.innerText = "Unexpected response from AI.";
+            }
+
+        } catch (err) {
+            loading.innerText = "Failed to connect. Check console.";
+            console.error(err);
+        }
+    }
+
+    sendBtn.addEventListener('click', sendMessage);
+    userInput.addEventListener('keypress', (e) => { if(e.key === 'Enter') sendMessage(); });
+</script>
+
+</body>
+</html>
